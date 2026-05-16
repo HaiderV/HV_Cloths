@@ -9,11 +9,10 @@ const registerUser = async (email, password) => {
       password
     );
 
-    console.log("User registered:", userCredential.user);
-    return userCredential.user;
+    return { user: userCredential.user };
 
   } catch (error) {
-    console.log("Error:", error.message);
+    return { error: error.code };
   }
 };
 

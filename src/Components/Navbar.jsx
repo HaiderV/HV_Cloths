@@ -1,8 +1,29 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { NavLink } from "react-router-dom";
+import { onAuthStateChanged } from "firebase/auth";
+import { auth } from "../firebase";
+import logoutUser from "../logoutUser";
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
+  const [user, setUser] = useState(null);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  const handleLogout = async () => {
+    await logoutUser();
+    setIsOpen(false);
+  };
+
+  const getUsername = (user) => {
+    if (!user) return "";
+    return user.displayName || user.email.split("@")[0];
+  };
 
   const navLinkClasses = ({ isActive }) =>
     `px-3 sm:px-4 py-2 rounded-full transition-all duration-300 text-sm md:text-base font-medium whitespace-nowrap ${
@@ -84,22 +105,63 @@ const Navbar = () => {
               </div>
             </NavLink>
 
-            {/* PROFILE (HIDDEN ON SMALL) */}
+            {/* AUTH BUTTONS */}
             <div className="hidden sm:flex items-center gap-2 pl-3 border-l border-white/10">
-              <div className="hidden lg:flex flex-col items-end leading-tight">
-                <span className="text-white text-xs">Welcome,</span>
-                <span className="text-white/60 text-[10px] uppercase tracking-widest">
-                  Alex Doe
-                </span>
-              </div>
+              {user ? (
+                <div className="flex items-center gap-3">
+                  <div className="flex flex-col items-end leading-tight">
+                    <span className="text-white text-xs pb-1">Welcome,</span>
+                    <span className="text-[#FF4500] font-bold text-[10px] uppercase tracking-widest truncate max-w-[100px]">
+                      {getUsername(user)}
+                    </span>
+                  </div>
+                  <div
+                    className="w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden border border-white/20 hover:border-red-500 group relative cursor-pointer shadow-lg transition-all"
+                    onClick={handleLogout}
+                    title="Logout"
+                  >
+                    <div className="absolute inset-0 bg-red-500/80 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                      <svg
+                        className="w-4 h-4 text-white"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth="2"
+                          d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
+                        />
+                      </svg>
+                    </div>
+                    <img
+                      src={
+                        user.photoURL ||
+                        "https://t3.ftcdn.net/jpg/07/24/59/76/360_F_724597608_pmo5BsVumFcFyHJKlASG2Y2KpkkfiYUU.jpg"
+                      }
+                      alt="User"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <NavLink
+                    to="/login"
+                    className="px-4 py-2 text-sm font-semibold text-white border border-white/20 rounded-full hover:border-[#FF4500] hover:text-[#FF4500] transition-all"
+                  >
+                    Login
+                  </NavLink>
 
-              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden border border-white/20 hover:border-[#FF4500]">
-                <img
-                  src="https://t3.ftcdn.net/jpg/07/24/59/76/360_F_724597608_pmo5BsVumFcFyHJKlASG2Y2KpkkfiYUU.jpg"
-                  alt="User"
-                  className="w-full h-full object-cover"
-                />
-              </div>
+                  <NavLink
+                    to="/register"
+                    className="px-4 py-2 text-sm font-semibold bg-[#FF4500] text-white rounded-full hover:bg-[#e63e00] transition-all"
+                  >
+                    Register
+                  </NavLink>
+                </>
+              )}
             </div>
           </div>
         </nav>
@@ -161,16 +223,51 @@ const Navbar = () => {
             </NavLink>
           </nav>
 
-          {/* FOOTER PROFILE */}
-          <div className="mt-auto pt-6 border-t border-white/10 flex items-center gap-3">
-            <img
-              className="w-10 h-10 rounded-full border border-[#FF4500]"
-              src="https://t3.ftcdn.net/jpg/07/24/59/76/360_F_724597608_pmo5BsVumFcFyHJKlASG2Y2KpkkfiYUU.jpg"
-              alt="User"
-            />
-            <div>
-              <p className="text-white text-sm">Alex Doe</p>
-            </div>
+          {/* FOOTER AUTH / PROFILE */}
+          <div className="mt-auto pt-6 border-t border-white/10 flex gap-3">
+            {user ? (
+              <div className="w-full flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <img
+                    className="w-10 h-10 rounded-full border border-[#FF4500]"
+                    src={
+                      user.photoURL ||
+                      "https://t3.ftcdn.net/jpg/07/24/59/76/360_F_724597608_pmo5BsVumFcFyHJKlASG2Y2KpkkfiYUU.jpg"
+                    }
+                    alt="User"
+                  />
+                  <div>
+                    <p className="text-white text-sm font-bold truncate max-w-[120px]">
+                      {getUsername(user)}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={handleLogout}
+                  className="px-4 py-2 bg-white/10 rounded-full text-white hover:bg-red-500/80 transition-colors text-sm font-semibold"
+                >
+                  Logout
+                </button>
+              </div>
+            ) : (
+              <>
+                <NavLink
+                  to="/login"
+                  onClick={() => setIsOpen(false)}
+                  className="w-full text-center py-2 border border-white/20 rounded-full text-white hover:text-[#FF4500] hover:border-[#FF4500]"
+                >
+                  Login
+                </NavLink>
+
+                <NavLink
+                  to="/register"
+                  onClick={() => setIsOpen(false)}
+                  className="w-full text-center py-2 bg-[#FF4500] rounded-full text-white"
+                >
+                  Register
+                </NavLink>
+              </>
+            )}
           </div>
         </div>
       </aside>

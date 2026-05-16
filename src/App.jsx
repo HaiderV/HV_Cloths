@@ -6,17 +6,16 @@ import Home from "./pages/Home";
 import Search from "./pages/Search";
 import Cart from "./pages/Cart";
 import Settings from "./pages/Settings";
-import Login from "./pages/Login";
+import Login from "./pages/LogIn";
 import Register from "./pages/Register";
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
-
         {/* Routes WITH Navbar */}
         <Route element={<MainLayout />}>
-          <Route index path="/" element={<Home />} />
+          <Route index element={<Home />} />
           <Route path="/search" element={<Search />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/settings" element={<Settings />} />
@@ -29,7 +28,6 @@ function App() {
         </Route>
 
         <Route path="*" element={<Navigate to="/" />} />
-
       </Routes>
     </BrowserRouter>
   );

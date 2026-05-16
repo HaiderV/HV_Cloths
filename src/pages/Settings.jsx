@@ -1,5 +1,10 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { auth, db } from "../firebase";
+import { doc, getDoc, setDoc } from "firebase/firestore";
+import { onAuthStateChanged } from "firebase/auth";
+import { updatePassword } from "firebase/auth";
+import { signOut } from "firebase/auth";
 import {
   faUser,
   faMapMarkerAlt,
@@ -15,8 +20,227 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 
 const Settings = () => {
-  const [activeTab, setActiveTab] = useState("profile");
+  // ==========================================
+  // 1. STATE MANAGEMENT
+  // ==========================================
 
+  // -- Global UI State --
+  const [activeTab, setActiveTab] = useState("profile");
+  const [loading, setLoading] = useState(true);
+
+  // -- Auth State --
+  const [user, setUser] = useState(null);
+  const [showLogoutMsg, setShowLogoutMsg] = useState(false);
+
+  // -- Profile State --
+  const [name, setName] = useState("");
+  const [savedName, setSavedName] = useState(false);
+
+  // -- Address State --
+  const [addresses, setAddresses] = useState([]);
+  const [showAddressForm, setShowAddressForm] = useState(false);
+  const [editIndex, setEditIndex] = useState(null);
+  const [addressData, setAddressData] = useState({
+    fullName: "",
+    street: "",
+    city: "",
+    state: "",
+    pincode: "",
+  });
+
+  // -- Security State --
+  const [newPassword, setNewPassword] = useState("");
+
+  // -- Notification State --
+  const [notifications, setNotifications] = useState({
+    "Order Status": true,
+    Offers: true,
+  });
+
+  // ==========================================
+  // 2. LIFECYCLE & DATA FETCHING
+  // ==========================================
+
+  // Listen to Firebase Auth state changes
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  // Fetch user data (profile & addresses) when user logs in
+  useEffect(() => {
+    const fetchUserData = async () => {
+      if (!user) {
+        setName("");
+        setSavedName(false);
+        setAddresses([]);
+        return;
+      }
+
+      try {
+        const docRef = doc(db, "users", user.uid);
+        const docSnap = await getDoc(docRef);
+
+        if (docSnap.exists()) {
+          const data = docSnap.data();
+
+          if (data.addresses) {
+            setAddresses(data.addresses);
+          }
+
+          if (data.name) {
+            setName(data.name);
+            setSavedName(true);
+          } else {
+            setSavedName(false);
+          }
+        } else {
+          setSavedName(false);
+        }
+      } catch (error) {
+        console.log("Error fetching user data:", error);
+      }
+    };
+
+    fetchUserData();
+  }, [user]);
+
+  // ==========================================
+  // 3. EVENT HANDLERS
+  // ==========================================
+
+  // -- Profile Handlers --
+  const saveName = async () => {
+    if (!user) return;
+
+    if (!name.trim()) {
+      alert("Please enter your name");
+      return;
+    }
+
+    try {
+      await setDoc(
+        doc(db, "users", user.uid),
+        {
+          name: name.trim(),
+          email: user.email,
+        },
+        { merge: true },
+      );
+
+      setSavedName(true);
+      console.log("Name saved successfully");
+    } catch (error) {
+      console.log("Firestore Error:", error);
+    }
+  };
+
+  // -- Address Handlers --
+  const saveAddress = async () => {
+    if (!user) return;
+
+    let updatedAddresses = [...addresses];
+
+    if (editIndex !== null) {
+      updatedAddresses[editIndex] = addressData;
+    } else {
+      updatedAddresses.push(addressData);
+    }
+
+    try {
+      await setDoc(
+        doc(db, "users", user.uid),
+        {
+          addresses: updatedAddresses,
+        },
+        { merge: true },
+      );
+
+      setAddresses(updatedAddresses);
+      setAddressData({
+        fullName: "",
+        street: "",
+        city: "",
+        state: "",
+        pincode: "",
+      });
+      setEditIndex(null);
+      setShowAddressForm(false);
+      console.log("Address saved");
+    } catch (error) {
+      console.log(error);
+    }
+  };
+
+  const editAddress = (index) => {
+    setAddressData(addresses[index]);
+    setEditIndex(index);
+    setShowAddressForm(true);
+  };
+
+  const removeAddress = async (index) => {
+    const updatedAddresses = addresses.filter((_, i) => i !== index);
+
+    try {
+      await setDoc(
+        doc(db, "users", user.uid),
+        {
+          addresses: updatedAddresses,
+        },
+        { merge: true },
+      );
+
+      setAddresses(updatedAddresses);
+    } catch (error) {
+      console.log(error);
+    }
+  };
+
+  // -- Security Handlers --
+  const handlePasswordUpdate = async () => {
+    if (!user) return;
+
+    if (newPassword.length < 6) {
+      alert("Password must be at least 6 characters");
+      return;
+    }
+
+    try {
+      await updatePassword(user, newPassword);
+      alert("Password updated successfully");
+      setNewPassword("");
+    } catch (error) {
+      console.log(error);
+      if (error.code === "auth/requires-recent-login") {
+        alert("Please log in again before changing password");
+      } else {
+        alert(error.message);
+      }
+    }
+  };
+
+  // -- Auth Handlers --
+  const handleLogout = async () => {
+    try {
+      setShowLogoutMsg(true); // Trigger the message
+      await signOut(auth);
+      setUser(null);
+
+      // Hide after 2 seconds
+      setTimeout(() => setShowLogoutMsg(false), 2000);
+    } catch (error) {
+      console.log(error);
+      setShowLogoutMsg(false);
+    }
+  };
+
+  // ==========================================
+  // 4. STATIC DATA
+  // ==========================================
   const menuItems = [
     { id: "profile", label: "Profile", icon: faUser },
     { id: "address", label: "Addresses", icon: faMapMarkerAlt },
@@ -24,6 +248,10 @@ const Settings = () => {
     { id: "notifications", label: "Notifications", icon: faBell },
     { id: "company", label: "Company Details", icon: faBuilding },
   ];
+
+  // ==========================================
+  // 5. MAIN RENDER
+  // ==========================================
 
   return (
     <div className="min-h-screen bg-[#f5f5f5] flex justify-center p-4 md:p-10 font-sans">
@@ -50,10 +278,15 @@ const Settings = () => {
               </button>
             ))}
 
-            <button className="flex items-center gap-4 px-4 py-3 mt-auto text-red-400 hover:bg-red-500/10 rounded-xl transition-colors">
-              <FontAwesomeIcon icon={faSignOutAlt} />
-              <span className="font-medium">Logout</span>
-            </button>
+            {user && (
+              <button
+                onClick={handleLogout}
+                className="flex items-center gap-4 px-4 py-3 mt-auto text-red-400 hover:bg-red-500/10 rounded-xl transition-colors"
+              >
+                <FontAwesomeIcon icon={faSignOutAlt} />
+                <span className="font-medium">Logout</span>
+              </button>
+            )}
           </nav>
         </aside>
 
@@ -65,46 +298,61 @@ const Settings = () => {
               <h3 className="text-2xl font-bold text-[#1a0033] mb-8">
                 Account Information
               </h3>
-              <div className="flex flex-col md:flex-row gap-8 items-start">
-                <div className="relative group">
-                  <div className="w-32 h-32 rounded-2xl bg-[#f5f5f5] border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden">
-                    <FontAwesomeIcon
-                      icon={faUser}
-                      className="text-4xl text-gray-300"
-                    />
-                  </div>
-                  <button className="absolute -bottom-2 -right-2 bg-[#ff4500] text-white p-2 rounded-lg shadow-lg hover:scale-110 transition-transform">
-                    <FontAwesomeIcon icon={faCamera} size="sm" />
-                  </button>
+
+              <div className="flex flex-col md:flex-row gap-6 items-start">
+                {/* Profile Image (static) */}
+                <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl overflow-hidden border border-gray-200 shadow-sm">
+                  <img
+                    src="https://t3.ftcdn.net/jpg/07/24/59/76/360_F_724597608_pmo5BsVumFcFyHJKlASG2Y2KpkkfiYUU.jpg"
+                    alt="User"
+                    className="w-full h-full object-cover"
+                  />
                 </div>
 
-                <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
+                {/* Info Fields */}
+                <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-5 w-full">
+                  {/* Name */}
                   <div className="flex flex-col gap-2">
                     <label className="text-xs font-bold text-[#1a0033] uppercase opacity-50">
                       Full Name
                     </label>
                     <input
                       type="text"
-                      defaultValue="John Doe"
-                      className="bg-[#f5f5f5] p-3 rounded-xl outline-none focus:ring-2 focus:ring-[#ff4500]/20 border border-transparent focus:border-[#ff4500]"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder={!user ? "----" : "Enter your name"}
+                      disabled={!user || savedName || loading}
+                      className={`bg-[#f5f5f5] p-3 rounded-xl outline-none border border-transparent ${
+                        !user || savedName || loading
+                          ? "opacity-60 cursor-not-allowed"
+                          : "focus:ring-2 focus:ring-[#ff4500]/20 focus:border-[#ff4500]"
+                      }`}
                     />
                   </div>
+
+                  {/* Email */}
                   <div className="flex flex-col gap-2">
                     <label className="text-xs font-bold text-[#1a0033] uppercase opacity-50">
-                      Email Address (Read Only)
+                      Email Address
                     </label>
                     <input
                       type="email"
-                      value="john@example.com"
+                      value={user?.email || "----"}
                       readOnly
                       className="bg-[#f5f5f5] p-3 rounded-xl opacity-60 cursor-not-allowed outline-none"
                     />
                   </div>
                 </div>
               </div>
-              <button className="mt-8 bg-[#1a0033] text-white px-8 py-3 rounded-xl font-bold hover:bg-[#1a0033]/90 transition-all shadow-lg">
-                Save Changes
-              </button>
+
+              {user && !savedName && !loading && (
+                <button
+                  onClick={saveName}
+                  className="mt-8 bg-[#1a0033] text-white px-6 py-2 sm:px-8 sm:py-3 rounded-xl font-bold hover:bg-[#1a0033]/90 transition-all shadow-lg"
+                >
+                  Save Changes
+                </button>
+              )}
             </div>
           )}
 
@@ -115,29 +363,165 @@ const Settings = () => {
                 <h3 className="text-2xl font-bold text-[#1a0033]">
                   My Addresses
                 </h3>
-                <button className="flex items-center gap-2 text-[#ff4500] font-bold hover:underline">
-                  <FontAwesomeIcon icon={faPlus} /> Add New
-                </button>
+
+                {user && (
+                  <button
+                    onClick={() => {
+                      setShowAddressForm(true);
+                      setEditIndex(null);
+
+                      setAddressData({
+                        fullName: "",
+                        street: "",
+                        city: "",
+                        state: "",
+                        pincode: "",
+                      });
+                    }}
+                    className="flex items-center gap-2 text-[#ff4500] font-bold hover:underline"
+                  >
+                    <FontAwesomeIcon icon={faPlus} /> Add New
+                  </button>
+                )}
               </div>
-              <div className="border-2 border-[#ff4500] p-5 rounded-2xl bg-white relative shadow-sm max-w-sm">
-                <span className="absolute top-4 right-4 bg-[#ff4500] text-white text-[10px] px-2 py-1 rounded-md font-bold uppercase">
-                  Default
-                </span>
-                <h4 className="font-bold text-[#1a0033]">John Doe</h4>
-                <p className="text-sm text-gray-500 mt-2 leading-relaxed">
-                  123 Street Name, Area Path
-                  <br />
-                  City, State, 560001
-                </p>
-                <div className="flex gap-4 mt-4 pt-4 border-t border-gray-50">
-                  <button className="text-sm font-bold text-[#1a0033] hover:text-[#ff4500]">
-                    Edit
-                  </button>
-                  <button className="text-sm font-bold text-gray-400 hover:text-red-500">
-                    Remove
-                  </button>
+
+              {/* Address Form */}
+              {showAddressForm ? (
+                <div className="bg-[#f5f5f5] p-5 rounded-2xl mb-6 space-y-4 max-w-md">
+                  <input
+                    type="text"
+                    placeholder="Full Name"
+                    value={addressData.fullName}
+                    onChange={(e) =>
+                      setAddressData({
+                        ...addressData,
+                        fullName: e.target.value,
+                      })
+                    }
+                    className="w-full p-3 rounded-xl outline-none"
+                  />
+
+                  <input
+                    type="text"
+                    placeholder="Street Address"
+                    value={addressData.street}
+                    onChange={(e) =>
+                      setAddressData({
+                        ...addressData,
+                        street: e.target.value,
+                      })
+                    }
+                    className="w-full p-3 rounded-xl outline-none"
+                  />
+
+                  <input
+                    type="text"
+                    placeholder="City"
+                    value={addressData.city}
+                    onChange={(e) =>
+                      setAddressData({
+                        ...addressData,
+                        city: e.target.value,
+                      })
+                    }
+                    className="w-full p-3 rounded-xl outline-none"
+                  />
+
+                  <input
+                    type="text"
+                    placeholder="State"
+                    value={addressData.state}
+                    onChange={(e) =>
+                      setAddressData({
+                        ...addressData,
+                        state: e.target.value,
+                      })
+                    }
+                    className="w-full p-3 rounded-xl outline-none"
+                  />
+
+                  <input
+                    type="text"
+                    placeholder="Pincode"
+                    value={addressData.pincode}
+                    onChange={(e) =>
+                      setAddressData({
+                        ...addressData,
+                        pincode: e.target.value,
+                      })
+                    }
+                    className="w-full p-3 rounded-xl outline-none"
+                  />
+
+                  <div className="flex gap-3">
+                    <button
+                      onClick={saveAddress}
+                      className="bg-[#1a0033] text-white px-6 py-3 rounded-xl font-bold"
+                    >
+                      Save Address
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        setShowAddressForm(false);
+                        setEditIndex(null);
+
+                        setAddressData({
+                          fullName: "",
+                          street: "",
+                          city: "",
+                          state: "",
+                          pincode: "",
+                        });
+                      }}
+                      className="bg-gray-200 text-[#1a0033] px-6 py-3 rounded-xl font-bold"
+                    >
+                      Cancel
+                    </button>
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <div className="max-h-[500px] overflow-y-auto pr-2">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    {addresses.map((address, index) => (
+                      <div
+                        key={index}
+                        className="border-2 border-[#ff4500] p-5 rounded-2xl bg-white relative shadow-sm"
+                      >
+                        <span className="absolute top-4 right-4 bg-[#ff4500] text-white text-[10px] px-2 py-1 rounded-md font-bold uppercase">
+                          Address
+                        </span>
+
+                        <h4 className="font-bold text-[#1a0033]">
+                          {address.fullName}
+                        </h4>
+
+                        <p className="text-sm text-gray-500 mt-2 leading-relaxed">
+                          {address.street}
+                          <br />
+                          {address.city}, {address.state}, {address.pincode}
+                        </p>
+
+                        <div className="flex gap-4 mt-4 pt-4 border-t border-gray-50">
+                          <button
+                            onClick={() => editAddress(index)}
+                            className="text-sm font-bold text-[#1a0033] hover:text-[#ff4500]"
+                          >
+                            Edit
+                          </button>
+
+                          <button
+                            onClick={() => removeAddress(index)}
+                            className="text-sm font-bold text-gray-400 hover:text-red-500"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -218,15 +602,29 @@ const Settings = () => {
               <h3 className="text-2xl font-bold text-[#1a0033] mb-8">
                 Security
               </h3>
+
               <div className="space-y-4">
                 <input
                   type="password"
-                  placeholder="New Password"
-                  className="w-full bg-[#f5f5f5] p-3 rounded-xl outline-none focus:border-[#ff4500] border border-transparent"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder={!user ? "----" : "New Password"}
+                  disabled={!user}
+                  className={`w-full bg-[#f5f5f5] p-3 rounded-xl outline-none border border-transparent ${
+                    !user
+                      ? "opacity-60 cursor-not-allowed"
+                      : "focus:border-[#ff4500]"
+                  }`}
                 />
-                <button className="w-full bg-[#ff4500] text-white py-3 rounded-xl font-bold">
-                  Update Password
-                </button>
+
+                {user && (
+                  <button
+                    onClick={handlePasswordUpdate}
+                    className="w-full bg-[#ff4500] text-white py-3 rounded-xl font-bold hover:bg-[#ff4500]/90 transition-all"
+                  >
+                    Update Password
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -236,18 +634,54 @@ const Settings = () => {
               <h3 className="text-2xl font-bold text-[#1a0033] mb-8">
                 Notifications
               </h3>
+
               <div className="space-y-4">
-                {["Order Status", "Offers"].map((t) => (
+                {Object.keys(notifications).map((t) => (
                   <div
                     key={t}
                     className="flex items-center justify-between p-4 bg-[#f5f5f5] rounded-xl"
                   >
                     <span className="font-bold text-[#1a0033]">{t}</span>
-                    <div className="w-10 h-5 bg-[#ff4500] rounded-full relative">
-                      <div className="absolute right-1 top-1 w-3 h-3 bg-white rounded-full"></div>
-                    </div>
+
+                    <button
+                      onClick={() =>
+                        setNotifications({
+                          ...notifications,
+                          [t]: !notifications[t],
+                        })
+                      }
+                      className={`w-10 h-5 rounded-full relative transition-all ${
+                        notifications[t] ? "bg-[#ff4500]" : "bg-gray-300"
+                      }`}
+                    >
+                      <div
+                        className={`absolute top-1 w-3 h-3 bg-white rounded-full transition-all ${
+                          notifications[t] ? "right-1" : "left-1"
+                        }`}
+                      ></div>
+                    </button>
                   </div>
                 ))}
+              </div>
+            </div>
+          )}
+          {showLogoutMsg && (
+            <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-6 bg-black/40 backdrop-blur-sm">
+              <div className="bg-zinc-900 border border-zinc-800 shadow-2xl rounded-2xl p-6 flex flex-col items-center gap-3 w-full max-w-xs animate-in fade-in zoom-in duration-300">
+                <div className="w-12 h-12 bg-red-500/10 rounded-full flex items-center justify-center">
+                  <FontAwesomeIcon
+                    icon={faSignOutAlt}
+                    className="text-red-400 text-xl"
+                  />
+                </div>
+                <div className="text-center">
+                  <h3 className="text-white font-bold text-lg leading-tight">
+                    Logged Out
+                  </h3>
+                  <p className="text-zinc-400 text-sm mt-1">
+                    See you soon at HV_Cloths
+                  </p>
+                </div>
               </div>
             </div>
           )}
