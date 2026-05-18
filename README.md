@@ -1,4 +1,4 @@
-<img width="1900" height="867" alt="image" src="https://github.com/user-attachments/assets/9796a4b0-90c8-4276-bbfd-6523378d31ec" /># HV_Cloth 👕🛒
+# HV_Cloth 👕🛒
 
 HV_Cloth is a modern and fully functional e-commerce clothing website built with a clean, responsive, and user-friendly interface. The project provides a smooth shopping experience with dynamic product rendering, secure authentication, and real-time backend integration using Firebase.
 
@@ -105,7 +105,7 @@ emailjs.send(
 
 ## 📸Screenshort of the site
 
-
+<img width="1900" height="867" alt="image" src="https://github.com/user-attachments/assets/9796a4b0-90c8-4276-bbfd-6523378d31ec" />
 
 ---
 
