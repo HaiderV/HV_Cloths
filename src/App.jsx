@@ -11,11 +11,13 @@ import Login from "./pages/LogIn";
 import Register from "./pages/Register";
 import Card from "./pages/Card";
 import Invoice from "./pages/invoice";
+import ScrollToTop from "./Components/ScrollToTop";
 
 function App() {
   return (
     <CartProvider>
       <BrowserRouter>
+        <ScrollToTop />
         <Routes>
           {/* Routes WITH Navbar */}
           <Route element={<MainLayout />}>

@@ -1,7 +1,10 @@
 import React, { useState, useEffect } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 
 const Hero = () => {
   const [currentSlide, setCurrentSlide] = useState(0);
+  const location = useLocation();
+  const navigate = useNavigate();
 
   const slides = [
     {
@@ -72,10 +75,16 @@ const Hero = () => {
             </p>
 
             <div className="flex flex-wrap justify-center lg:justify-start gap-4">
-              <button className="group relative bg-[#FF4500] text-white px-8 py-4 rounded-2xl font-bold transition-all hover:scale-105 active:scale-95 shadow-lg shadow-[#ff4500]/20">
+              <button
+                className="group relative bg-[#FF4500] text-white px-8 py-4 rounded-2xl font-bold transition-all hover:scale-105 active:scale-95 shadow-lg shadow-[#ff4500]/20"
+                onClick={() => navigate("/search")}
+              >
                 Shop Now
               </button>
-              <button className="px-8 py-4 rounded-2xl border border-white/10 text-white font-bold backdrop-blur-md hover:bg-white/5 transition-all">
+              <button
+                className="px-8 py-4 rounded-2xl border border-white/10 text-white font-bold backdrop-blur-md hover:bg-white/5 transition-all"
+                onClick={() => navigate("/search")}
+              >
                 Explore Details
               </button>
             </div>

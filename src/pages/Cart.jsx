@@ -20,6 +20,14 @@ const Cart = () => {
   } = useCart();
   const navigate = useNavigate();
 
+  const handleProductClick = (item) => {
+    navigate(`/product/${item.id}`, {
+      state: {
+        product: item
+      }
+    });
+  };
+
   if (cartItems.length === 0) {
     return (
       <div className="min-h-screen bg-[#f5f5f5] flex flex-col items-center justify-center p-6">
@@ -62,16 +70,20 @@ const Cart = () => {
             {cartItems.map((item) => (
               <div
                 key={item.id}
-                className="bg-white p-4 rounded-2xl shadow-sm flex items-center gap-4 border border-transparent hover:border-[#1a0033]/10 transition-all"
+                className="bg-white p-4 rounded-2xl shadow-sm flex items-center gap-4 border border-transparent hover:border-[#1a0033]/10 transition-all animate-in fade-in duration-300"
               >
                 <img
                   src={item.image}
                   alt={item.productDisplayName}
-                  className="w-24 h-24 object-cover rounded-xl bg-gray-100 mix-blend-multiply"
+                  onClick={() => handleProductClick(item)}
+                  className="w-24 h-24 object-cover rounded-xl bg-gray-100 mix-blend-multiply cursor-pointer hover:opacity-80 transition-opacity"
                 />
 
                 <div className="flex-1">
-                  <h3 className="font-bold text-[#1a0033] text-lg line-clamp-2">
+                  <h3 
+                    onClick={() => handleProductClick(item)}
+                    className="font-bold text-[#1a0033] text-lg line-clamp-2 cursor-pointer hover:text-[#ff4500] transition-colors"
+                  >
                     {item.productDisplayName}
                   </h3>
                   <p className="text-[#ff4500] font-black mt-1">

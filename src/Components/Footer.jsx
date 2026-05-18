@@ -1,6 +1,7 @@
 import React from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowUp, faLock } from "@fortawesome/free-solid-svg-icons";
+import { useNavigate, useLocation } from "react-router-dom";
 import {
   faInstagram,
   faLinkedinIn,
@@ -15,6 +16,9 @@ import {
 } from "@fortawesome/free-brands-svg-icons";
 
 const Footer = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
+
   const scrollToTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
 
   return (
@@ -53,16 +57,28 @@ const Footer = () => {
               Shop
             </h4>
             <ul className="space-y-3 text-[#f5f5f5]/60 text-sm">
-              <li className="hover:text-[#ff4500] transition-colors cursor-pointer">
+              <li
+                className="hover:text-[#ff4500] transition-colors cursor-pointer"
+                onClick={() => navigate("/search")}
+              >
                 Men's Apparel
               </li>
-              <li className="hover:text-[#ff4500] transition-colors cursor-pointer">
+              <li
+                className="hover:text-[#ff4500] transition-colors cursor-pointer"
+                onClick={() => navigate("/search")}
+              >
                 Women's Fashion
               </li>
-              <li className="hover:text-[#ff4500] transition-colors cursor-pointer">
+              <li
+                className="hover:text-[#ff4500] transition-colors cursor-pointer"
+                onClick={() => navigate("/search")}
+              >
                 Summer Drop
               </li>
-              <li className="hover:text-[#ff4500] transition-colors cursor-pointer">
+              <li
+                className="hover:text-[#ff4500] transition-colors cursor-pointer"
+                onClick={() => navigate("/search")}
+              >
                 Winter Wear
               </li>
             </ul>
@@ -74,16 +90,28 @@ const Footer = () => {
               Support
             </h4>
             <ul className="space-y-3 text-[#f5f5f5]/60 text-sm">
-              <li className="hover:text-[#ff4500] transition-colors cursor-pointer">
+              <li
+                className="hover:text-[#ff4500] transition-colors cursor-pointer"
+                onClick={() => navigate("/settings")}
+              >
                 Track Order
               </li>
-              <li className="hover:text-[#ff4500] transition-colors cursor-pointer">
+              <li
+                className="hover:text-[#ff4500] transition-colors cursor-pointer"
+                onClick={() => navigate("/settings")}
+              >
                 Returns
               </li>
-              <li className="hover:text-[#ff4500] transition-colors cursor-pointer">
+              <li
+                className="hover:text-[#ff4500] transition-colors cursor-pointer"
+                onClick={() => navigate("/settings")}
+              >
                 Contact Us
               </li>
-              <li className="hover:text-[#ff4500] transition-colors cursor-pointer">
+              <li
+                className="hover:text-[#ff4500] transition-colors cursor-pointer"
+                onClick={() => navigate("/settings")}
+              >
                 Privacy Policy
               </li>
             </ul>

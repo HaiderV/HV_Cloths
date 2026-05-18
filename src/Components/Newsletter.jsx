@@ -1,6 +1,37 @@
-import React from "react";
+import React, { useState } from "react";
 
 const Newsletter = () => {
+  const [email, setEmail] = useState("");
+  const [status, setStatus] = useState("idle"); // 'idle' | 'success' | 'error'
+  const [msg, setMsg] = useState("");
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!email || !email.trim()) {
+      setStatus("error");
+      setMsg("Email address is required.");
+      return;
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email.trim())) {
+      setStatus("error");
+      setMsg("Please enter a valid email.");
+      return;
+    }
+
+    // Success
+    setStatus("success");
+    setMsg("Subscribed! Welcome to the squad.");
+    setEmail(""); // Erase value
+
+    // Reset message after 5 seconds
+    setTimeout(() => {
+      setStatus("idle");
+      setMsg("");
+    }, 5000);
+  };
+
   return (
     <section className="bg-[#f5f5f5] py-14 sm:py-20 px-4 sm:px-8">
       <div className="max-w-7xl mx-auto">
@@ -36,18 +67,32 @@ const Newsletter = () => {
               <div className="bg-white/5 backdrop-blur-xl p-5 sm:p-8 rounded-[1.5rem] sm:rounded-[2rem] border border-white/10 shadow-xl">
                 <form
                   className="space-y-3 sm:space-y-4"
-                  onSubmit={(e) => e.preventDefault()}
+                  onSubmit={handleSubmit}
                 >
                   <input
-                    type="email"
+                    type="text"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
                     placeholder="Enter your email"
                     className="w-full bg-[#1a0033] border border-white/10 rounded-xl sm:rounded-2xl px-4 sm:px-6 py-3 sm:py-5 text-sm sm:text-base text-[#f5f5f5] placeholder:text-white/30 focus:outline-none focus:border-[#ff4500] transition-all"
                   />
 
-                  <button className="w-full bg-[#ff4500] text-white py-3 sm:py-5 rounded-xl sm:rounded-2xl font-bold text-xs sm:text-sm uppercase tracking-[0.15em] shadow-lg hover:scale-[1.02] active:scale-95 transition-all">
+                  <button className="w-full bg-[#ff4500] text-white py-3 sm:py-5 rounded-xl sm:rounded-2xl font-bold text-xs sm:text-sm uppercase tracking-[0.15em] shadow-lg hover:scale-[1.02] active:scale-95 transition-all cursor-pointer">
                     Get Access
                   </button>
                 </form>
+
+                {status === "error" && (
+                  <p className="text-red-400 text-xs font-semibold mt-3 text-center animate-in fade-in duration-200">
+                    ⚠️ {msg}
+                  </p>
+                )}
+
+                {status === "success" && (
+                  <div className="mt-4 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 py-3 rounded-xl text-center font-bold text-xs sm:text-sm uppercase tracking-wider animate-in fade-in zoom-in duration-300">
+                    🎉 {msg}
+                  </div>
+                )}
 
                 <p className="text-center mt-4 sm:mt-6 text-[9px] sm:text-[10px] text-white/30 uppercase tracking-widest">
                   No spam. Unsubscribe anytime.

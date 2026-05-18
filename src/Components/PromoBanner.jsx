@@ -1,6 +1,10 @@
 import React from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 
 const PromoBanner = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
+
   return (
     <section className="bg-[#f5f5f5] py-12 px-6 sm:px-12">
       <div className="max-w-7xl mx-auto">
@@ -41,7 +45,10 @@ const PromoBanner = () => {
                 only for our summer drop.
               </p>
 
-              <button className="bg-[#f5f5f5] text-[#1a0033] px-10 py-4 rounded-2xl font-black text-sm uppercase tracking-widest hover:bg-[#ff4500] hover:text-white transition-all duration-300 transform hover:scale-105 active:scale-95 shadow-xl shadow-black/20">
+              <button
+                className="bg-[#f5f5f5] text-[#1a0033] px-10 py-4 rounded-2xl font-black text-sm uppercase tracking-widest hover:bg-[#ff4500] hover:text-white transition-all duration-300 transform hover:scale-105 active:scale-95 shadow-xl shadow-black/20"
+                onClick={() => navigate("/search")}
+              >
                 Claim Offer
               </button>
             </div>

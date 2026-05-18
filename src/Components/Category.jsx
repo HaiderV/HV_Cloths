@@ -73,12 +73,15 @@ const CategoryProductSection = () => {
 
   // ---------------- CURRENT FILTER ----------------
 
-  const currentFilter = categoryStructure[mainCategory][subCategory];
+  const currentFilter = categoryStructure[mainCategory]?.[subCategory] || { field: "gender", value: "Men" };
 
   // ---------------- FETCH PRODUCTS ----------------
 
   const fetchProducts = useCallback(
     async (reset = false) => {
+      const filter = categoryStructure[mainCategory]?.[subCategory];
+      if (!filter) return;
+
       try {
         setLoading(true);
 
@@ -89,13 +92,13 @@ const CategoryProductSection = () => {
         if (reset || !lastDoc) {
           q = query(
             productsRef,
-            where(currentFilter.field, "==", currentFilter.value),
+            where(filter.field, "==", filter.value),
             limit(50),
           );
         } else {
           q = query(
             productsRef,
-            where(currentFilter.field, "==", currentFilter.value),
+            where(filter.field, "==", filter.value),
             startAfter(lastDoc),
             limit(50),
           );
@@ -141,7 +144,7 @@ const CategoryProductSection = () => {
         setLoading(false);
       }
     },
-    [currentFilter, lastDoc, mainCategory, subCategory],
+    [lastDoc, mainCategory, subCategory],
   );
 
   // ---------------- MAIN CATEGORY CHANGE ----------------

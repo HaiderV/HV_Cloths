@@ -3,6 +3,7 @@ import registerUser from "../registerUser";
 import { useNavigate, Link } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowLeft } from "@fortawesome/free-solid-svg-icons";
+import { sendEmail } from "../Components/emailjs";
 import {
   faEnvelope,
   faLock,
@@ -27,6 +28,33 @@ const Register = () => {
       const result = await registerUser(email, password);
 
       if (result.user) {
+        await sendEmail({
+          subject: "Your HV_Cloths Order Has Been Confirmed 🎉",
+          user_name: email.split("@")[0],
+          user_email: email,
+          message: `
+Welcome to HV_Cloths!
+
+Your account has been created successfully, and you’re now part of our fashion community.
+
+You can now:
+
+• Explore the latest collections
+• Save your favorite products
+• Place orders easily
+• Track your purchases anytime
+
+We’re excited to have you with us and can’t wait for you to start shopping.
+
+If you need any help, feel free to contact our support team anytime.
+
+Thank you for joining HV_Cloths ❤️
+
+Best Regards,
+Team HV_Cloths
+        `,
+        });
+
         setSuccessMessage(
           "Welcome to the club! Your account is ready. Redirecting...",
         );

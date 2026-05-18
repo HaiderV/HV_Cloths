@@ -58,15 +58,18 @@ const Search = () => {
   const [visibleCount, setVisibleCount] = useState(20);
   const loaderRef = useRef(null);
 
-  const currentFilter = categoryStructure[mainCategory][subCategory];
+  const currentFilter = categoryStructure[mainCategory]?.[subCategory] || { field: "gender", value: "Men" };
 
   // ---------------- FETCH CATEGORY PRODUCTS ----------------
   const fetchProducts = useCallback(async () => {
+    const filter = categoryStructure[mainCategory]?.[subCategory];
+    if (!filter) return;
+
     try {
       setLoading(true);
       const q = query(
         collection(db, "products"),
-        where(currentFilter.field, "==", currentFilter.value),
+        where(filter.field, "==", filter.value),
       );
 
       const querySnapshot = await getDocs(q);
@@ -82,7 +85,7 @@ const Search = () => {
     } finally {
       setLoading(false);
     }
-  }, [currentFilter, mainCategory, subCategory]);
+  }, [mainCategory, subCategory]);
 
   const handleClear = () => {
     setSearchTerm("");

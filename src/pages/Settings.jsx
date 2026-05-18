@@ -17,6 +17,7 @@ import {
   faGlobe,
   faEnvelope,
   faPhoneAlt,
+  faShoppingBag,
 } from "@fortawesome/free-solid-svg-icons";
 
 const Settings = () => {
@@ -57,6 +58,9 @@ const Settings = () => {
     Offers: true,
   });
 
+  // -- Orders State --
+  const [orders, setOrders] = useState([]);
+
   // ==========================================
   // 2. LIFECYCLE & DATA FETCHING
   // ==========================================
@@ -78,6 +82,7 @@ const Settings = () => {
         setName("");
         setSavedName(false);
         setAddresses([]);
+        setOrders([]);
         return;
       }
 
@@ -90,6 +95,12 @@ const Settings = () => {
 
           if (data.addresses) {
             setAddresses(data.addresses);
+          }
+
+          if (data.orders) {
+            setOrders(data.orders);
+          } else {
+            setOrders([]);
           }
 
           if (data.name) {
@@ -280,6 +291,7 @@ const Settings = () => {
   const menuItems = [
     { id: "profile", label: "Profile", icon: faUser },
     { id: "address", label: "Addresses", icon: faMapMarkerAlt },
+    ...(user ? [{ id: "orders", label: "My Orders", icon: faShoppingBag }] : []),
     { id: "security", label: "Security", icon: faLock },
     { id: "notifications", label: "Notifications", icon: faBell },
     { id: "company", label: "Company Details", icon: faBuilding },
@@ -643,6 +655,83 @@ const Settings = () => {
                   Industry. CIN: U74999KA2024PTC123456.
                 </p>
               </div>
+            </div>
+          )}
+
+          {/* My Orders Section */}
+          {activeTab === "orders" && user && (
+            <div className="animate-in fade-in duration-300">
+              <h3 className="text-2xl font-bold text-[#1a0033] mb-8">
+                My Orders
+              </h3>
+
+              {orders.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-16 text-center bg-[#f5f5f5] rounded-3xl border border-gray-100 p-8">
+                  <div className="text-5xl mb-4">📦</div>
+                  <h4 className="font-bold text-lg text-[#1a0033] mb-2">No Orders Placed Yet</h4>
+                  <p className="text-sm text-gray-500 max-w-sm leading-relaxed">
+                    Looks like you haven't made any purchases yet. Your future orders will be documented here!
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-6 max-h-[600px] overflow-y-auto pr-2">
+                  {[...orders].reverse().map((order) => (
+                    <div
+                      key={order.orderId}
+                      className="border border-gray-100 bg-[#f5f5f5]/30 rounded-3xl p-6 shadow-sm hover:shadow-md transition-all duration-300"
+                    >
+                      {/* Header */}
+                      <div className="flex flex-wrap justify-between items-center gap-3 border-b border-gray-100 pb-4 mb-4">
+                        <div>
+                          <p className="text-xs text-gray-400 font-bold uppercase tracking-wider">Order ID</p>
+                          <p className="font-black text-[#1a0033]">{order.orderId}</p>
+                        </div>
+                        <div className="text-right sm:text-left">
+                          <p className="text-xs text-gray-400 font-bold uppercase tracking-wider">Date Placed</p>
+                          <p className="text-sm font-semibold text-gray-600">{order.date}</p>
+                        </div>
+                        <div>
+                          <span className="bg-[#ff4500]/10 text-[#ff4500] text-xs font-black px-3 py-1.5 rounded-full uppercase tracking-wider">
+                            {order.status || "Confirmed"}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Items */}
+                      <div className="space-y-3 mb-4">
+                        {order.items.map((item, idx) => (
+                          <div key={idx} className="flex items-center gap-4 py-2 border-b border-gray-100 last:border-0">
+                            <img
+                              src={item.image}
+                              alt={item.productDisplayName}
+                              className="w-12 h-12 object-cover rounded-xl bg-white border border-gray-100"
+                            />
+                            <div className="flex-1">
+                              <h5 className="font-bold text-sm text-[#1a0033] line-clamp-1">{item.productDisplayName}</h5>
+                              <p className="text-xs text-gray-400 mt-0.5">Qty: {item.quantity}</p>
+                            </div>
+                            <div className="font-bold text-[#ff4500] text-sm">
+                              ₹{(item.price * item.quantity).toLocaleString()}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Footer */}
+                      <div className="flex flex-wrap justify-between items-center gap-4 pt-4 border-t border-gray-100 bg-[#f5f5f5]/50 px-4 py-3 rounded-2xl">
+                        <div>
+                          <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Shipping To</p>
+                          <p className="text-xs font-bold text-[#1a0033] line-clamp-1">{order.address?.fullName || order.address?.street}</p>
+                        </div>
+                        <div className="ml-auto text-right">
+                          <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Total Amount</p>
+                          <p className="text-lg font-black text-[#ff4500]">₹{order.totalAmount.toLocaleString()}</p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
