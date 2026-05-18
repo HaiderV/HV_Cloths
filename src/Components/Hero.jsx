@@ -81,7 +81,6 @@ const Hero = () => {
             </div>
           </div>
 
-          {/* RIGHT: IMAGE with Float Effect */}
           {/* RIGHT: IMAGE FRAME (YOUR IDEA) */}
           <div className="relative flex justify-center items-center h-full min-h-[450px]">
             {/* The Glow */}

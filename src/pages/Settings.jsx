@@ -144,11 +144,20 @@ const Settings = () => {
     if (!user) return;
 
     let updatedAddresses = [...addresses];
+    
+    // Set active flag: true if first address, or retain previous active state
+    const isFirstAddress = addresses.length === 0;
+    const isActive = editIndex !== null ? (addresses[editIndex].active || false) : isFirstAddress;
+
+    const newAddress = {
+      ...addressData,
+      active: isActive
+    };
 
     if (editIndex !== null) {
-      updatedAddresses[editIndex] = addressData;
+      updatedAddresses[editIndex] = newAddress;
     } else {
-      updatedAddresses.push(addressData);
+      updatedAddresses.push(newAddress);
     }
 
     try {
@@ -183,7 +192,12 @@ const Settings = () => {
   };
 
   const removeAddress = async (index) => {
-    const updatedAddresses = addresses.filter((_, i) => i !== index);
+    let updatedAddresses = addresses.filter((_, i) => i !== index);
+    
+    // If the active address is removed and we have remaining addresses, set the first as active
+    if (addresses[index]?.active && updatedAddresses.length > 0) {
+      updatedAddresses[0] = { ...updatedAddresses[0], active: true };
+    }
 
     try {
       await setDoc(
@@ -195,6 +209,28 @@ const Settings = () => {
       );
 
       setAddresses(updatedAddresses);
+    } catch (error) {
+      console.log(error);
+    }
+  };
+
+  const setActiveAddress = async (index) => {
+    if (!user) return;
+    const updatedAddresses = addresses.map((addr, i) => ({
+      ...addr,
+      active: i === index
+    }));
+
+    try {
+      await setDoc(
+        doc(db, "users", user.uid),
+        {
+          addresses: updatedAddresses,
+        },
+        { merge: true },
+      );
+      setAddresses(updatedAddresses);
+      console.log("Active address updated");
     } catch (error) {
       console.log(error);
     }
@@ -486,10 +522,14 @@ const Settings = () => {
                     {addresses.map((address, index) => (
                       <div
                         key={index}
-                        className="border-2 border-[#ff4500] p-5 rounded-2xl bg-white relative shadow-sm"
+                        className={`border-2 p-5 rounded-2xl bg-white relative shadow-sm transition-all duration-300 ${
+                          address.active ? "border-emerald-500 shadow-md shadow-emerald-500/5" : "border-gray-200 hover:border-gray-300"
+                        }`}
                       >
-                        <span className="absolute top-4 right-4 bg-[#ff4500] text-white text-[10px] px-2 py-1 rounded-md font-bold uppercase">
-                          Address
+                        <span className={`absolute top-4 right-4 text-white text-[10px] px-2 py-1 rounded-md font-bold uppercase ${
+                          address.active ? "bg-emerald-500" : "bg-gray-400"
+                        }`}>
+                          {address.active ? "Active" : "Address"}
                         </span>
 
                         <h4 className="font-bold text-[#1a0033]">
@@ -502,19 +542,29 @@ const Settings = () => {
                           {address.city}, {address.state}, {address.pincode}
                         </p>
 
-                        <div className="flex gap-4 mt-4 pt-4 border-t border-gray-50">
+                        <div className="flex gap-4 mt-4 pt-4 border-t border-gray-50 items-center">
                           <button
                             onClick={() => editAddress(index)}
-                            className="text-sm font-bold text-[#1a0033] hover:text-[#ff4500]"
+                            className="text-sm font-bold text-[#1a0033] hover:text-[#ff4500] cursor-pointer"
                           >
                             Edit
                           </button>
 
                           <button
                             onClick={() => removeAddress(index)}
-                            className="text-sm font-bold text-gray-400 hover:text-red-500"
+                            className="text-sm font-bold text-gray-400 hover:text-red-500 cursor-pointer"
                           >
                             Remove
+                          </button>
+
+                          <button
+                            onClick={() => !address.active && setActiveAddress(index)}
+                            className={`text-sm font-bold ml-auto transition-colors ${
+                              address.active ? "text-emerald-500 cursor-default" : "text-gray-400 hover:text-[#ff4500] cursor-pointer"
+                            }`}
+                            disabled={address.active}
+                          >
+                            {address.active ? "✓ Selected" : "Use Active"}
                           </button>
                         </div>
                       </div>

@@ -1,13 +1,26 @@
-import { signInWithEmailAndPassword } from "firebase/auth";
 import { auth } from "./firebase";
+import { signInWithEmailAndPassword } from "firebase/auth";
 
 const loginUser = async (email, password) => {
   try {
-    const userCredential = await signInWithEmailAndPassword(auth, email, password);
+    const userCredential = await signInWithEmailAndPassword(
+      auth,
+      email,
+      password
+    );
+
     console.log("Logged in:", userCredential.user);
-    return userCredential.user;
+
+    return {
+      user: userCredential.user,
+    };
+
   } catch (error) {
-    console.log("Error:", error.message);
+    console.log("Error:", error.code);
+
+    return {
+      error: error.code,
+    };
   }
 };
 

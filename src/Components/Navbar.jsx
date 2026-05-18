@@ -1,12 +1,23 @@
 import React, { useState, useEffect } from "react";
 import { NavLink } from "react-router-dom";
-import { onAuthStateChanged } from "firebase/auth";
+import { onAuthStateChanged, signOut } from "firebase/auth";
 import { auth } from "../firebase";
 import logoutUser from "../logoutUser";
+import { useCart } from "../context/CartContext";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import {
+  faUser,
+  faMapMarkerAlt,
+  faLock,
+  faBell,
+  faSignOutAlt,
+} from "@fortawesome/free-solid-svg-icons";
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [user, setUser] = useState(null);
+  const [showLogoutMsg, setShowLogoutMsg] = useState(false);
+  const { totalItems } = useCart();
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
@@ -16,8 +27,18 @@ const Navbar = () => {
   }, []);
 
   const handleLogout = async () => {
-    await logoutUser();
-    setIsOpen(false);
+    try {
+      setShowLogoutMsg(true); // Trigger the message
+      await signOut(auth);
+      setUser(null);
+      setIsOpen(false);
+
+      // Hide after 2 seconds
+      setTimeout(() => setShowLogoutMsg(false), 2000);
+    } catch (error) {
+      console.log(error);
+      setShowLogoutMsg(false);
+    }
   };
 
   const getUsername = (user) => {
@@ -41,13 +62,35 @@ const Navbar = () => {
 
   return (
     <>
+      {/* Toast Message */}
+      {showLogoutMsg && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-6 bg-black/40 backdrop-blur-sm">
+          <div className="bg-zinc-900 border border-zinc-800 shadow-2xl rounded-2xl p-6 flex flex-col items-center gap-3 w-full max-w-xs animate-in fade-in zoom-in duration-300">
+            <div className="w-12 h-12 bg-red-500/10 rounded-full flex items-center justify-center">
+              <FontAwesomeIcon
+                icon={faSignOutAlt}
+                className="text-red-400 text-xl"
+              />
+            </div>
+            <div className="text-center">
+              <h3 className="text-white font-bold text-lg leading-tight">
+                Logged Out
+              </h3>
+              <p className="text-zinc-400 text-sm mt-1">
+                See you soon at HV_Cloths
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* NAV WRAPPER */}
-      <div className="fixed top-4 left-0 w-full flex justify-center z-[1000] px-2 sm:px-4">
-        <nav className="w-full max-w-6xl flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 bg-[#1A0033]/90 backdrop-blur-xl border border-white/10 rounded-full shadow-2xl">
+      <div className="fixed top-4 left-0 w-full flex justify-center z-[1000] px-3 sm:px-4">
+        <nav className="w-full max-w-6xl flex items-center justify-between px-4 sm:px-6 md:px-8 py-3 sm:py-4 bg-[#1A0033]/90 backdrop-blur-xl border border-white/10 rounded-full shadow-2xl overflow-visible">
           {/* LEFT: MOBILE MENU BUTTON */}
           <button
             onClick={() => setIsOpen(true)}
-            className="md:hidden text-white p-2 hover:text-[#FF4500]"
+            className="md:hidden text-white p-2 hover:text-[#FF4500] flex-shrink-0"
           >
             <svg className="w-6 h-6" fill="none" stroke="currentColor">
               <path strokeWidth="2" d="M4 6h16M4 12h16m-7 6h7" />
@@ -55,16 +98,16 @@ const Navbar = () => {
           </button>
 
           {/* LOGO */}
-          <div className="flex-shrink-0">
+          <div className="flex-shrink-0 flex items-center justify-center">
             <NavLink to="/" className="group">
-              <h2 className="text-[#f5f5f5] text-2xl font-black italic tracking-tighter pb-1">
+              <h2 className="text-[#f5f5f5] text-xl sm:text-2xl font-black italic tracking-tighter pb-1">
                 HV_<span className="text-[#ff4500]">Cloths</span>
               </h2>
             </NavLink>
           </div>
 
           {/* DESKTOP NAV */}
-          <ul className="hidden md:flex items-center gap-2 lg:gap-4">
+          <ul className="hidden md:flex items-center gap-2 lg:gap-4 flex-shrink-0">
             <li>
               <NavLink to="/" className={navLinkClasses}>
                 Home
@@ -83,25 +126,30 @@ const Navbar = () => {
           </ul>
 
           {/* RIGHT ACTIONS */}
-          <div className="flex items-center gap-2 sm:gap-3">
-            <NavLink to="/cart">
-              {/* CART */}
-              <div className="relative cursor-pointer group">
-                <div className="p-2 rounded-full group-hover:bg-white/10">
-                  <svg
-                    className="w-5 h-5 sm:w-6 sm:h-6 text-white group-hover:text-[#FF4500]"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                  >
-                    <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
-                    <path d="M16 10a4 4 0 0 1-8 0" />
-                  </svg>
-                </div>
+          <div className="flex items-center flex-shrink-0">
+            <NavLink
+              to="/cart"
+              className="relative flex items-center justify-center sm:mr-2.5"
+            >
+              {/* Cart Button */}
+              <div className="relative p-2 sm:p-2.5 rounded-full hover:bg-white/10 transition-all duration-300">
+                <svg
+                  className="w-5 h-5 sm:w-6 sm:h-6 text-white hover:text-[#FF4500] transition-colors duration-300"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  viewBox="0 0 24 24"
+                >
+                  <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+                  <path d="M16 10a4 4 0 0 1-8 0" />
+                </svg>
 
-                <span className="absolute -top-1 -right-1 bg-[#FF4500] text-white text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full border border-[#1A0033]">
-                  0
-                </span>
+                {/* Badge */}
+                {totalItems > 0 && (
+                  <span className="absolute top-0 right-0 translate-x-1/4 -translate-y-1/4 bg-[#FF4500] text-white text-[9px] sm:text-[10px] font-bold min-w-[16px] h-4 px-1 flex items-center justify-center rounded-full leading-none">
+                    {totalItems > 99 ? '99+' : totalItems}
+                  </span>
+                )}
               </div>
             </NavLink>
 

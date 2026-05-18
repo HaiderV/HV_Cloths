@@ -16,26 +16,49 @@ const Register = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const navigate = useNavigate();
+  const [successMessage, setSuccessMessage] = useState("");
 
   const handleRegister = async () => {
-    setLoading(true);
-    setError("");
+    try {
+      setLoading(true);
+      setError("");
+      setSuccessMessage("");
 
-    const result = await registerUser(email, password);
+      const result = await registerUser(email, password);
 
-    setLoading(false);
+      if (result.user) {
+        setSuccessMessage(
+          "Welcome to the club! Your account is ready. Redirecting...",
+        );
 
-    if (result.user) {
-      alert("Registered successfully");
-      navigate("/login");
-    } else {
-      if (result.error === "auth/email-already-in-use") {
-        setError("Email already registered. Please login.");
-      } else if (result.error === "auth/weak-password") {
-        setError("Password must be at least 6 characters.");
+        setTimeout(() => {
+          navigate("/login");
+        }, 2500);
       } else {
-        setError("Something went wrong. Try again.");
+        switch (result.error) {
+          case "auth/email-already-in-use":
+            setError(
+              "This email is already part of our community. Try logging in!",
+            );
+            break;
+
+          case "auth/weak-password":
+            setError("Make your password stronger (at least 6 characters).");
+            break;
+
+          case "auth/invalid-email":
+            setError("Please enter a valid email address.");
+            break;
+
+          default:
+            setError("Our servers hit a snag. Please try again.");
+        }
       }
+    } catch (error) {
+      console.error(error);
+      setError("Something went wrong. Please try again.");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -109,11 +132,21 @@ const Register = () => {
           </div>
 
           {/* Error */}
-          {error && (
-            <p className="text-red-500 text-xs sm:text-sm text-center">
-              {error}
-            </p>
-          )}
+          <div className="min-h-[24px] my-2 transition-all duration-300">
+            {error && (
+              <div className="flex items-center justify-content gap-2 p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs sm:text-sm rounded tracking-wide animate-fade-in">
+                <span className="font-bold">✕</span>
+                <p className="font-medium">{error}</p>
+              </div>
+            )}
+
+            {successMessage && (
+              <div className="flex items-center justify-content gap-2 p-3 bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs sm:text-sm rounded tracking-wide animate-fade-in">
+                <span className="font-bold">✓</span>
+                <p className="font-medium">{successMessage}</p>
+              </div>
+            )}
+          </div>
 
           {/* Button */}
           <button

@@ -15,15 +15,37 @@ const LogIn = () => {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const [successMessage, setSuccessMessage] = useState("");
+  const [error, setError] = useState("");
 
   const handleLogin = async () => {
-    setLoading(true);
-    const user = await loginUser(email, password);
-    setLoading(false);
+    try {
+      setLoading(true);
+      setError("");
 
-    if (user) {
-      // alert("Login successful"); // Consider using a toast notification later
-      navigate("/");
+      const result = await loginUser(email, password);
+
+      if (result.user) {
+        navigate("/");
+      } else {
+        switch (result.error) {
+          case "auth/invalid-credential":
+            setError("Incorrect email or password.");
+            break;
+
+          case "auth/invalid-email":
+            setError("Please enter a valid email.");
+            break;
+
+          default:
+            setError("Login failed. Please try again.");
+        }
+      }
+    } catch (error) {
+      console.error(error);
+      setError("Something went wrong.");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -97,6 +119,23 @@ const LogIn = () => {
                 </button>
               </div>
             </div>
+          </div>
+
+          {/* Error */}
+          <div className="min-h-[24px] my-2 transition-all duration-300">
+            {error && (
+              <div className="flex items-center justify-content gap-2 p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs sm:text-sm rounded tracking-wide animate-fade-in">
+                <span className="font-bold">✕</span>
+                <p className="font-medium">{error}</p>
+              </div>
+            )}
+
+            {successMessage && (
+              <div className="flex items-center justify-content gap-2 p-3 bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs sm:text-sm rounded tracking-wide animate-fade-in">
+                <span className="font-bold">✓</span>
+                <p className="font-medium">{successMessage}</p>
+              </div>
+            )}
           </div>
 
           {/* Button */}

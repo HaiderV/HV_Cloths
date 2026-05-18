@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faPlus,
@@ -7,41 +7,18 @@ import {
   faArrowLeft,
   faShoppingCart,
 } from "@fortawesome/free-solid-svg-icons";
+import { useCart } from "../context/CartContext";
+import { useNavigate } from "react-router-dom";
 
 const Cart = () => {
-  const [cartItems, setCartItems] = useState([
-    {
-      id: 1,
-      name: "Oversized Streetwear Hoodie",
-      price: 2499,
-      qty: 1,
-      img: "https://unsplash.com",
-    },
-    {
-      id: 2,
-      name: "Vintage Wash Slim Denim",
-      price: 3299,
-      qty: 1,
-      img: "https://unsplash.com",
-    },
-  ]);
-
-  const updateQty = (id, delta) => {
-    setCartItems((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, qty: Math.max(1, item.qty + delta) } : item,
-      ),
-    );
-  };
-
-  const removeItem = (id) => {
-    setCartItems((prev) => prev.filter((item) => item.id !== id));
-  };
-
-  const totalPrice = cartItems.reduce(
-    (acc, item) => acc + item.price * item.qty,
-    0,
-  );
+  const {
+    cart: cartItems,
+    incrementQuantity,
+    decrementQuantity,
+    removeFromCart,
+    totalPrice,
+  } = useCart();
+  const navigate = useNavigate();
 
   if (cartItems.length === 0) {
     return (
@@ -58,7 +35,10 @@ const Cart = () => {
         <p className="text-gray-500 mt-2 mb-8">
           Looks like you haven't added anything yet.
         </p>
-        <button className="bg-[#1a0033] text-white px-8 py-3 rounded-xl font-bold hover:bg-[#1a0033]/90 transition-all flex items-center gap-3">
+        <button
+          onClick={() => navigate("/")}
+          className="bg-[#1a0033] text-white px-8 py-3 rounded-xl font-bold hover:bg-[#1a0033]/90 transition-all flex items-center gap-3"
+        >
           <FontAwesomeIcon icon={faArrowLeft} size="sm" />
           Go Shopping
         </button>
@@ -67,7 +47,7 @@ const Cart = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#f5f5f5] p-4 md:p-12">
+    <div className="min-h-screen bg-[#f5f5f5] p-4 md:p-12 mt-7 pb-10">
       <div className="max-w-6xl mx-auto">
         <h1 className="text-3xl font-black text-[#1a0033] mb-10 flex items-center gap-4">
           Shopping Cart
@@ -85,14 +65,14 @@ const Cart = () => {
                 className="bg-white p-4 rounded-2xl shadow-sm flex items-center gap-4 border border-transparent hover:border-[#1a0033]/10 transition-all"
               >
                 <img
-                  src={item.img}
-                  alt={item.name}
-                  className="w-24 h-24 object-cover rounded-xl bg-gray-100"
+                  src={item.image}
+                  alt={item.productDisplayName}
+                  className="w-24 h-24 object-cover rounded-xl bg-gray-100 mix-blend-multiply"
                 />
 
                 <div className="flex-1">
-                  <h3 className="font-bold text-[#1a0033] text-lg">
-                    {item.name}
+                  <h3 className="font-bold text-[#1a0033] text-lg line-clamp-2">
+                    {item.productDisplayName}
                   </h3>
                   <p className="text-[#ff4500] font-black mt-1">
                     ₹{item.price.toLocaleString()}
@@ -102,23 +82,23 @@ const Cart = () => {
                 <div className="flex flex-col items-end gap-4">
                   <div className="flex items-center bg-[#f5f5f5] rounded-lg p-1 border border-gray-100">
                     <button
-                      onClick={() => updateQty(item.id, -1)}
+                      onClick={() => decrementQuantity(item.id)}
                       className="w-8 h-8 flex items-center justify-center hover:text-[#ff4500] transition-colors"
                     >
                       <FontAwesomeIcon icon={faMinus} size="xs" />
                     </button>
                     <span className="w-10 text-center font-bold text-[#1a0033]">
-                      {item.qty}
+                      {item.quantity}
                     </span>
                     <button
-                      onClick={() => updateQty(item.id, 1)}
+                      onClick={() => incrementQuantity(item.id)}
                       className="w-8 h-8 flex items-center justify-center hover:text-[#ff4500] transition-colors"
                     >
                       <FontAwesomeIcon icon={faPlus} size="xs" />
                     </button>
                   </div>
                   <button
-                    onClick={() => removeItem(item.id)}
+                    onClick={() => removeFromCart(item.id)}
                     className="text-gray-300 hover:text-red-500 transition-colors px-2"
                   >
                     <FontAwesomeIcon icon={faTrash} size="sm" />
@@ -129,7 +109,7 @@ const Cart = () => {
           </div>
 
           {/* Order Summary */}
-          <div className="bg-[#1a0033] text-white p-8 rounded-3xl shadow-xl lg:sticky lg:top-8">
+          <div className="bg-[#1a0033] text-white p-8 rounded-3xl shadow-xl">
             <h2 className="text-xl font-bold mb-6 border-b border-white/10 pb-4">
               Order Summary
             </h2>
@@ -151,7 +131,10 @@ const Cart = () => {
               </div>
             </div>
 
-            <button className="w-full bg-[#ff4500] hover:bg-[#e63e00] text-white py-4 rounded-xl font-black text-lg shadow-lg shadow-[#ff4500]/20 transition-all active:scale-95">
+            <button 
+              onClick={() => navigate('/invoice')}
+              className="w-full bg-[#ff4500] hover:bg-[#e63e00] text-white py-4 rounded-xl font-black text-lg shadow-lg shadow-[#ff4500]/20 transition-all active:scale-95"
+            >
               PROCEED TO CHECKOUT
             </button>
 
